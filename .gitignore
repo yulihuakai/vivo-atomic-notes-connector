@@ -1,0 +1,17 @@
+# 登录产物与会话：绝不上传
+session.json
+state.json
+profile/
+login_qr.png
+*.qr.png
+
+# 运行截图 / 调试产物
+*.png
+dump_*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env

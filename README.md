@@ -1,52 +1,98 @@
-# ai
+# vivo-atomic-notes-connector
 
-关于 ai 有关的插件或者技能。
-
-## vivo 原子笔记 · 云端直连
-
-让 AI 助手把文字直接写进手机上的 vivo 原子笔记。
+让 AI 助手把文字直接写进你手机上的 **vivo 原子笔记**。
 
 原理：vivo 办公套件网页版（pc.vivo.com）里的"笔记"就是原子笔记的云端。
-在云端新建的笔记会自动同步到手机。这里用无头浏览器登录一次，之后直接建笔记。
-手机上不用装任何东西、不用开后台、不耗电。
+用无头浏览器扫码登录一次，之后直接在云端新建笔记，手机自动同步出现——
+**手机上不用装任何东西、不用开 Shizuku、不耗电**。
 
-## 文件
+> 登录只用扫码，不索要密码或短信验证码；脚本只新建笔记，绝不打开、修改或删除已有笔记。
 
-- `vivo_notes.py` —— 写入器本体，任何带 agent 的 AI 软件都能调用。
-  子命令：`qr`（生成扫码登录二维码）、`check`（看登录状态）、`dump`（导出笔记页结构，调试用）、
-  `write`（新建并写入笔记）、`save-session`（保存登录会话）、`restore`（恢复登录会话）。
-- `SKILL.md` —— 给 AI 软件装的技能说明。
-- `原子笔记云端直连-使用说明.md` —— 使用说明。
+## 快速开始
 
-## 环境要求
+```bash
+# 1. 安装依赖（另需本机有 Chromium）
+pip install -r requirements.txt
 
-- 一台能跑 chromium 的机器（Linux/macOS/Windows 都行），默认路径 `/usr/bin/chromium`，
-  可用环境变量 `AW_CHROME` 覆盖。
-- Python 3 和 `websocket-client`。
+# 2. 生成扫码登录二维码，用手机 设置 → vivo账号 → 扫一扫 扫描
+python3 vivo_notes.py qr
 
-## 用法
+# 3. 确认已登录，并保存会话（之后换环境用 restore 恢复）
+python3 vivo_notes.py check
+python3 vivo_notes.py save-session
 
-1. 首次扫码登录：运行 `python3 vivo_notes.py qr`，把生成的二维码给用户，用手机
-   **设置 → vivo账号 → 扫一扫** 扫描；`python3 vivo_notes.py check` 显示"已登录"即可；
-   立刻执行 `python3 vivo_notes.py save-session` 把登录会话存下来，以后换环境先跑
-   `python3 vivo_notes.py restore`，不用再扫码。
-2. 写入并回读核对：
-   `python3 vivo_notes.py write --title "标题" --text "正文"`
-   脚本会打开原子笔记 → 点"+"新建 → 确认编辑器是空的 → 写标题和正文 →
-   等自动保存与同步 → 回读确认。只有输出"成功：已新建笔记并写入…"才算成功，
-   其他输出都按失败处理并把原文告诉用户。正文可以多行（`\n` 会被转成真正的换行）。
-3. 手机上开着原子笔记的云同步，云端写好的笔记就会出现在手机里。
-4. 把 `SKILL.md` 放进 AI 软件的技能目录，之后直接跟 AI 说"写进原子笔记"即可。
+# 4. 写入一条笔记，手机上会自动出现
+python3 vivo_notes.py write --title "标题" --text "正文"
+```
+
+## 目录结构
+
+```
+vivo_notes.py            写入器本体（子命令 qr / check / dump / write / save-session / restore）
+skill/SKILL.md           给 AI 软件装的技能说明（放进 AI 软件的技能目录即可）
+docs/使用说明.md         使用说明
+examples/调用示例.md     命令与脚本调用示例
+requirements.txt         Python 依赖
+.gitignore               排除登录会话、二维码等本地产物
+README.md
+```
+
+## 命令说明
+
+所有命令都在项目根目录执行。
+
+| 命令 | 作用 |
+| --- | --- |
+| `python3 vivo_notes.py qr` | 生成扫码登录二维码（`login_qr.png`） |
+| `python3 vivo_notes.py check` | 查看登录状态，输出"已登录"即可继续 |
+| `python3 vivo_notes.py dump [--url URL] [--shot PNG]` | 导出笔记页结构与截图（调试用） |
+| `python3 vivo_notes.py write --title 标题 --text 正文` | 新建一条笔记并写入，正文支持多行 |
+| `python3 vivo_notes.py save-session` | 把登录会话保存到本地 `session.json` |
+| `python3 vivo_notes.py restore` | 用本地 `session.json` 恢复登录，免扫码 |
+
+`write` 的流程：打开原子笔记 → 点"+"新建 → 确认编辑器是空的（防止误改已有笔记）→
+写标题和正文 → 等"已完成数据同步" → 回读核对标题与正文。
+只有输出 `成功：已新建笔记并写入…` 才算成功；其他输出都按失败处理。
+
+## 依赖与环境
+
+- Python 3
+- `websocket-client`（见 `requirements.txt`）
+- Chromium（默认 `/usr/bin/chromium`，可用环境变量 `AW_CHROME` 指定路径）
+
+可选环境变量：`AW_PORT`（调试端口，默认 `9377`）、`AW_PROFILE`（浏览器 profile 目录，默认脚本同级 `profile/`）。
+
+## 作为 AI 技能使用
+
+把 `skill/SKILL.md` 放进你的 AI 软件的技能目录，它就能在用户说"写进原子笔记"时
+调用 `python3 vivo_notes.py write` 完成写入。技能里写死了硬规则，见下。
 
 ## 硬规则
 
 - 只允许新建笔记，绝不打开、修改或删除已有笔记。
-- 如果脚本输出"已停止：新建后编辑器里不是空的"，说明可能误开了已有笔记，立即停止并告知用户。
-- 写完必须看脚本输出的回读结果，再汇报；不要凭"应该成功了"下结论。
-- 不要向用户索要密码或短信验证码，登录只用扫码。
-- 登录会话只存在本地（`session.json`），不上传。
+- 新建后如果编辑器不是空的（可能误开了已有笔记），脚本立即停止，什么都不写。
+- 写完必须以脚本回读结果为准，不凭"应该成功了"下结论。
+- 不索要密码或短信验证码，登录只用扫码。
+- 登录会话只保存在本地 `session.json`，不上传、不提交仓库（已在 `.gitignore` 中排除）。
 
-## 已知限制
+## 常见问题
 
-- 登录会话会过期；`restore` 报"未登录"时重新走一次扫码流程。
-- 手机上要开着原子笔记的云同步，否则云端写的笔记不会出现在手机上。
+**Q：手机上没看到新笔记？**
+A：确认手机上原子笔记的"云同步"是开着的；云端写入需要同步到手机才显示。
+
+**Q：`restore` 报"未登录"？**
+A：登录会话过期了，重新走一次 `qr` 扫码流程，再 `save-session`。
+
+**Q：提示"已停止：新建后编辑器里不是空的"？**
+A：脚本怀疑误开了一条已有笔记，为避免改动它已中止，什么都没写。重试即可。
+
+**Q：必须一直开着电脑吗？**
+A：写入是在跑脚本的机器上完成云端操作；手机端不需要任何安装或常驻。
+
+**Q：会上传我的账号信息吗？**
+A：不会。`session.json`、`state.json`、`profile/`、二维码等登录产物都被 `.gitignore` 排除，
+仓库里只有脚本与文档。
+
+## 许可证
+
+暂未选择许可证。
